@@ -4,7 +4,7 @@
     "installation_os": "linux",
     "vpc_id": null,
     "vpc_name": "sonarqube-vpc",
-    "vpn_cidr": "10.0.0.0/16",
+    "vpc_cidr": "10.0.0.0/16",
     "private_subnets": [
       "10.0.1.0/24",
       "10.0.2.0/24"

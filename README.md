@@ -62,7 +62,7 @@ the installer is not limited to that server version when containers are off.
 | `agentic_instance_type` | Separate Linux agent instance size when Windows agentic deployment is enabled |
 | `zip_download_url`, `zip_filename` | Server release to install and local ZIP filename |
 | `vpc_id`, `private_subnets`, `public_subnets` | New or existing network configuration |
-| `vpc_name`, `vpn_cidr`, `availability_zones` | Network name, VPC CIDR, and zones when creating a VPC |
+| `vpc_name`, `vpc_cidr`, `availability_zones` | Network name, VPC CIDR, and zones when creating a VPC |
 | `hostname`, `domain_name` | Application host label and existing public hosted-zone name |
 | `rds_name`, `rds_instance_type`, `rds_engine_version` | PostgreSQL database identity, sizing, and version |
 | `linux_sonar_dir`, `win_sonar_dir` | OS-specific installation directory |
@@ -70,10 +70,10 @@ the installer is not limited to that server version when containers are off.
 | `enable_rdp`, `rdp_allowed_cidr` | Optional Windows RDP access through the NLB |
 | `install_chromium` | Chromium installation setting for the Windows bootstrap |
 
-For a new VPC, leave `vpc_id` null and provide `vpc_name`, `vpn_cidr`,
+For a new VPC, leave `vpc_id` null and provide `vpc_name`, `vpc_cidr`,
 `availability_zones`, and CIDR blocks in both subnet lists. Subnet CIDRs follow
-the order of the availability zones. `vpn_cidr` names the VPC CIDR input; it does
-not create a VPN.
+the order of the availability zones. If upgrading an existing configuration,
+rename the previous `vpn_cidr` input to `vpc_cidr`.
 
 For an existing VPC, set `vpc_id` and supply subnet IDs instead of CIDRs. Provide
 private subnets suitable for RDS and the application, and public subnets with

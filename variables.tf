@@ -51,7 +51,7 @@ variable "vpc_name" {
   default     = null
 }
 
-variable "vpn_cidr" {
+variable "vpc_cidr" {
   type        = string
   description = "CIDR block for the new VPC (only required when creating a VPC)."
   default     = null

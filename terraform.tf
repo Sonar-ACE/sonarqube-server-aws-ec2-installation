@@ -95,7 +95,7 @@ data "aws_ami" "selected" {
 resource "aws_vpc" "this" {
   count = local.create_vpc ? 1 : 0
 
-  cidr_block           = var.vpn_cidr
+  cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 
@@ -110,8 +110,8 @@ resource "aws_vpc" "this" {
       error_message = "vpc_name must be provided when creating a new VPC."
     }
     precondition {
-      condition     = var.vpn_cidr != null && trimspace(var.vpn_cidr) != ""
-      error_message = "vpn_cidr must be provided when creating a new VPC."
+      condition     = var.vpc_cidr != null && trimspace(var.vpc_cidr) != ""
+      error_message = "vpc_cidr must be provided when creating a new VPC."
     }
     precondition {
       condition     = var.public_subnets != null && length(var.public_subnets) > 0
