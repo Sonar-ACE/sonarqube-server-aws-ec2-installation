@@ -28,7 +28,7 @@ dbPassword="${db_password}"
 dnf update -y
 
 # Install prerequisite packages
-dnf install unzip wget net-tools java-25-amazon-corretto-devel postgresql17 -y
+dnf install unzip wget net-tools postgresql17 -y || exit 1
 
 # Configure ElasticSearch prerequisites
 cat <<EOF | tee /etc/sysctl.d/99-sonarqube.conf > /dev/null
@@ -41,13 +41,32 @@ sysctl -p /etc/sysctl.d/99-sonarqube.conf
 
 # Download SonarQube Server
 echo "Downloading SonarQube Server from $url to $path"
-cd $path
-wget -O $zipFileName $url
+cd "$path" || exit 1
+wget -O "$zipFileName" "$url" || exit 1
 # Extract the zip file quietly
 echo "Extracting $zipFileName to $path"
-unzip -q $zipFileName
-rm $zipFileName
-mv sonarqube-* sonarqube
+unzip -q "$zipFileName" || exit 1
+rm "$zipFileName"
+mv sonarqube-* sonarqube || exit 1
+
+shopt -s nullglob
+sonarJars=("$path"/sonarqube/lib/sonar-application-*.jar)
+shopt -u nullglob
+if [ "$${#sonarJars[@]}" -ne 1 ]; then
+	echo "Expected exactly one SonarQube application JAR; found $${#sonarJars[@]}." >&2
+	exit 1
+fi
+SONAR_JAR="$${sonarJars[0]}"
+
+${java_selection}
+javaVersion=$(select_java_version "$SONAR_JAR" "${linux_java_version}") || exit 1
+echo "Installing Corretto JDK $javaVersion for $SONAR_JAR"
+dnf install "java-$javaVersion-amazon-corretto-devel" -y || exit 1
+javaHome="/usr/lib/jvm/java-$javaVersion-amazon-corretto.$(uname -m)"
+if [ ! -x "$javaHome/bin/java" ] || [ ! -x "$javaHome/bin/keytool" ]; then
+	echo "Corretto JDK $javaVersion was not found at $javaHome." >&2
+	exit 1
+fi
 
 # create sonarqube user and group
 echo "Creating sonarqube user and group"
@@ -113,14 +132,13 @@ cd "$agenticHome/bundle"
 install -d -m 755 custom-ca
 wget -q -O custom-ca/rds-ca.pem 'https://truststore.pki.rds.amazonaws.com/${aws_region}/${aws_region}-bundle.pem'
 chmod 644 custom-ca/rds-ca.pem
-javaHome=$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")
 truststorePath="$path/sonarqube/conf/rds-truststore"
 cp "$javaHome/lib/security/cacerts" "$truststorePath"
 cd "$downloadDir"
 awk '/-----BEGIN CERTIFICATE-----/ {certificateIndex++} certificateIndex {print > ("rds-cert-" certificateIndex ".pem")}' \
 	"$agenticHome/bundle/custom-ca/rds-ca.pem"
 for certificate in rds-cert-*.pem; do
-	keytool -importcert -noprompt -alias "$certificate" -file "$certificate" \
+	"$javaHome/bin/keytool" -importcert -noprompt -alias "$certificate" -file "$certificate" \
 		-keystore "$truststorePath" -storepass changeit
 done
 chmod 640 "$truststorePath"
@@ -184,10 +202,6 @@ chmod 640 "$path/sonarqube/conf/sonar.properties"
 chown -R sonarqube:sonarqube ${path}/sonarqube
 
 # Create systemd service file for SonarQube service
-# Find the SonarQube application JAR file. This file will be called by the systemd service.
-# The file contains the version number in its name, so use a wildcard to find it.
-SONAR_JAR=$(find ${path}/sonarqube/lib -name "sonar-application-*.jar")
-
 cat <<EOF | tee /etc/systemd/system/sonarqube.service > /dev/null
 [Unit]
 Description=SonarQube Server service
@@ -198,7 +212,8 @@ Type=simple
 User=sonarqube
 Group=sonarqube
 PermissionsStartOnly=true
-ExecStart=/bin/nohup /usr/bin/java -Xms32m -Xmx32m -Djava.net.preferIPv4Stack=true -jar $SONAR_JAR
+Environment=JAVA_HOME=$javaHome
+ExecStart=/bin/nohup $javaHome/bin/java -Xms32m -Xmx32m -Djava.net.preferIPv4Stack=true -jar $SONAR_JAR
 StandardOutput=journal
 LimitNOFILE=131072
 LimitNPROC=8192

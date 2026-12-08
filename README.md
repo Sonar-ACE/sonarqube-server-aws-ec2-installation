@@ -66,6 +66,7 @@ the installer is not limited to that server version when containers are off.
 | `hostname`, `domain_name` | Application host label and existing public hosted-zone name |
 | `rds_name`, `rds_instance_type`, `rds_engine_version` | PostgreSQL database identity, sizing, and version |
 | `linux_sonar_dir`, `win_sonar_dir` | OS-specific installation directory |
+| `linux_java_version` | Linux JDK selection: `auto`, `17`, `21`, or `25` |
 | `win_java_url`, `win_java_filename` | Java MSI used by the Windows bootstrap |
 | `enable_rdp`, `rdp_allowed_cidr` | Optional Windows RDP access through the NLB |
 | `install_chromium` | Chromium installation setting for the Windows bootstrap |
@@ -92,9 +93,16 @@ Windows Core, and ARM64 images are not supported.
 
 `zip_download_url` selects the exact server release. Set it to the Enterprise
 distribution URL for the version you want; there is no separate server-version
-input. The selected release must support the configured Java and PostgreSQL
-versions. Linux currently installs Corretto JDK 25; Windows uses `win_java_url`.
-Selecting an older ZIP does not automatically downgrade those prerequisites.
+input. The selected release must support the configured PostgreSQL version.
+On Linux, `linux_java_version` defaults to `auto`: the bootstrap reads the
+release from the extracted application JAR and installs the highest supported
+Corretto JDK in its verified mapping: 17 for 10.8, 21 for 2025.1–2025.6, and
+25 for 2026.1–2026.5. Set `linux_java_version` to `17`, `21`, or `25` to
+choose a different supported JDK. Known incompatible combinations fail during
+bootstrap. For other releases, automatic selection fails; check that release's
+requirements and set the JDK explicitly. The override for an unmapped release
+is not checked for compatibility. Keep this mapping current as releases change.
+Windows continues to use `win_java_url`.
 
 For example, a server-only 2026.1 configuration uses these values:
 

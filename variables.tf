@@ -158,6 +158,17 @@ variable "linux_sonar_dir" {
   default     = "/opt/"
 }
 
+variable "linux_java_version" {
+  type        = string
+  description = "Linux Corretto JDK major version: auto, 17, 21, or 25."
+  default     = "auto"
+
+  validation {
+    condition     = contains(["auto", "17", "21", "25"], var.linux_java_version)
+    error_message = "linux_java_version must be auto, 17, 21, or 25."
+  }
+}
+
 variable "win_java_url" {
   type        = string
   description = "URL to download the Java installer from."

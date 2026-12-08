@@ -35,6 +35,7 @@
     "win_java_filename": "Java.msi",
     "zip_filename": "SonarQube.zip",
     "linux_sonar_dir": "/opt/",
+    "linux_java_version": "auto",
     "enable_rdp": "false",
     "install_chromium": "true"
   }

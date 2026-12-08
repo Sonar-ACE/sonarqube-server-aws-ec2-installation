@@ -397,6 +397,8 @@ resource "aws_launch_template" "app" {
     jdbc_url     = local.jdbc_url
     db_password  = random_password.db_admin.result
     db_username  = var.db_username
+    linux_java_version = var.linux_java_version
+    java_selection = file("${path.module}/templates/select_java_version.sh")
     deploy_agentic_containers  = var.deploy_agentic_containers
     agentic_generator_revision = var.agentic_generator_revision
     mcp_image                  = var.mcp_image
